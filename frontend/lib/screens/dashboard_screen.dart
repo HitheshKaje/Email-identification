@@ -13,6 +13,7 @@ import '../widgets/email_card.dart';
 import '../widgets/jobmail_logo.dart';
 import '../widgets/stat_card.dart';
 import '../widgets/state_views.dart';
+import '../widgets/theme_mode_toggle_button.dart';
 import 'category_emails_screen.dart';
 import 'email_detail_screen.dart';
 import 'notifications_screen.dart';
@@ -266,6 +267,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
             child: const Icon(Icons.notifications_outlined),
           ),
         ),
+        const ThemeModeToggleButton(),
         IconButton(
           tooltip: 'Profile & Settings',
           onPressed: widget.onOpenSettings,

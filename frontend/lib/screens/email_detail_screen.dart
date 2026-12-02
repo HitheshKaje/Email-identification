@@ -12,6 +12,7 @@ import '../utils/date_formatter.dart';
 import '../utils/responsive.dart';
 import '../widgets/category_badge.dart';
 import '../widgets/state_views.dart';
+import '../widgets/theme_mode_toggle_button.dart';
 
 /// Screen 6: Full classified email details, extracted entities, and Gmail launch.
 class EmailDetailScreen extends StatefulWidget {
@@ -219,6 +220,7 @@ class _EmailDetailScreenState extends State<EmailDetailScreen> {
               icon: const Icon(Icons.edit_attributes_outlined),
             ),
           ],
+          const ThemeModeToggleButton(),
         ],
       ),
       body: Align(

@@ -10,6 +10,7 @@ import '../theme/app_colors.dart';
 import '../utils/responsive.dart';
 import '../widgets/account_card.dart';
 import '../widgets/state_views.dart';
+import '../widgets/theme_mode_toggle_button.dart';
 
 /// Screen 7: Manage multiple Gmail accounts connected via Google OAuth 2.0.
 class ConnectedAccountsScreen extends StatefulWidget {
@@ -155,6 +156,7 @@ class _ConnectedAccountsScreenState extends State<ConnectedAccountsScreen>
             onPressed: provider.isLoading ? null : provider.loadAccounts,
             icon: const Icon(Icons.refresh_rounded),
           ),
+          const ThemeModeToggleButton(),
         ],
       ),
       body: Align(

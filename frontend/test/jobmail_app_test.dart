@@ -1,8 +1,8 @@
-import 'package:flutter/foundation.dart';
-import 'package:flutter/widgets.dart';
+import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:jobmail/app.dart';
 import 'package:jobmail/providers/accounts_provider.dart';
+import 'package:jobmail/widgets/theme_mode_toggle_button.dart';
 import 'package:jobmail/models/auth_session.dart';
 import 'package:jobmail/models/connected_account.dart';
 import 'package:jobmail/models/dashboard_stats.dart';
@@ -673,5 +673,45 @@ void main() {
     // Subsequent sequential OAuth connect attempt runs cleanly
     await provider.requestGoogleConnectUrl();
     expect(repo.oauthConnectCalls, 2);
+  });
+
+  testWidgets('Top-right bar toggles UI between Bright Mode and Dark Mode',
+      (WidgetTester tester) async {
+    SharedPreferences.setMockInitialValues(<String, Object>{
+      'jobmail_onboarding_done': true,
+      'jobmail_auth_token': 'test-jwt-token',
+      'jobmail_theme_mode': 'light',
+    });
+    final sp = await SharedPreferences.getInstance();
+    final prefs = PreferencesService(sp);
+    final repo = FakeJobMailRepository();
+
+    await tester.pumpWidget(
+      JobMailApp(
+        repository: repo,
+        preferencesService: prefs,
+        homeOverride: const SplashScreen(
+          splashDuration: Duration(milliseconds: 50),
+        ),
+      ),
+    );
+
+    await tester.pump(const Duration(milliseconds: 80));
+    await tester.pumpAndSettle();
+
+    expect(prefs.themeMode, ThemeMode.light);
+    expect(find.byTooltip('Switch to Dark Mode'), findsOneWidget);
+
+    await tester.tap(find.byType(ThemeModeToggleButton));
+    await tester.pumpAndSettle();
+
+    expect(prefs.themeMode, ThemeMode.dark);
+    expect(find.byTooltip('Switch to Bright Mode'), findsOneWidget);
+
+    await tester.tap(find.byTooltip('Switch to Bright Mode'));
+    await tester.pumpAndSettle();
+
+    expect(prefs.themeMode, ThemeMode.light);
+    expect(find.byTooltip('Switch to Dark Mode'), findsOneWidget);
   });
 }

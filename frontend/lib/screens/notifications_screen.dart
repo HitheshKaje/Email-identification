@@ -7,6 +7,7 @@ import '../theme/app_colors.dart';
 import '../utils/date_formatter.dart';
 import '../utils/responsive.dart';
 import '../widgets/state_views.dart';
+import '../widgets/theme_mode_toggle_button.dart';
 import 'email_detail_screen.dart';
 
 /// Screen 8: Recruitment alert feed and category notification preferences.
@@ -57,6 +58,7 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
             onPressed: _openPreferencesSheet,
             icon: const Icon(Icons.tune_rounded),
           ),
+          const ThemeModeToggleButton(),
         ],
       ),
       body: Align(

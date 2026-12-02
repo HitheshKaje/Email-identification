@@ -237,6 +237,12 @@ class AppSettingsProvider extends ChangeNotifier {
     notifyListeners();
   }
 
+  /// Toggles directly between dark and light (bright) themes from any current brightness.
+  Future<void> toggleThemeMode({bool? currentlyDark}) async {
+    final isCurrentlyDark = currentlyDark ?? (_themeMode == ThemeMode.dark);
+    await setThemeMode(isCurrentlyDark ? ThemeMode.light : ThemeMode.dark);
+  }
+
   Future<void> setAutoSyncEnabled(bool enabled) async {
     _autoSyncEnabled = enabled;
     await _prefs.setAutoSyncEnabled(enabled);

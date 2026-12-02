@@ -7,6 +7,7 @@ import '../services/api_exceptions.dart';
 import '../utils/responsive.dart';
 import '../widgets/email_card.dart';
 import '../widgets/state_views.dart';
+import '../widgets/theme_mode_toggle_button.dart';
 import 'email_detail_screen.dart';
 
 /// Drill-down screen displaying emails belonging to a single recruitment category.
@@ -69,6 +70,7 @@ class _CategoryEmailsScreenState extends State<CategoryEmailsScreen> {
     return Scaffold(
       appBar: AppBar(
         title: Text(widget.category.displayName),
+        actions: const <Widget>[ThemeModeToggleButton()],
       ),
       body: Align(
         alignment: Alignment.topCenter,

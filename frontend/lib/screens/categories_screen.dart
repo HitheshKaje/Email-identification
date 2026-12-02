@@ -4,6 +4,7 @@ import '../models/email_category.dart';
 import '../providers/dashboard_provider.dart';
 import '../theme/app_colors.dart';
 import '../utils/responsive.dart';
+import '../widgets/theme_mode_toggle_button.dart';
 import 'category_emails_screen.dart';
 
 /// Screen 5: Directory of the 8 recruitment email categories with live counts.
@@ -28,6 +29,7 @@ class CategoriesScreen extends StatelessWidget {
             onPressed: dashboard.isLoading ? null : dashboard.loadDashboard,
             icon: const Icon(Icons.refresh_rounded),
           ),
+          const ThemeModeToggleButton(),
         ],
       ),
       body: RefreshIndicator(

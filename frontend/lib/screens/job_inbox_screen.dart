@@ -9,6 +9,7 @@ import '../utils/date_formatter.dart';
 import '../utils/responsive.dart';
 import '../widgets/email_card.dart';
 import '../widgets/state_views.dart';
+import '../widgets/theme_mode_toggle_button.dart';
 import 'email_detail_screen.dart';
 
 /// Screen 4: Searchable and filterable Job Inbox for classified recruitment emails.
@@ -295,6 +296,7 @@ class _JobInboxScreenState extends State<JobInboxScreen> {
               },
               child: const Text('Reset'),
             ),
+          const ThemeModeToggleButton(),
         ],
       ),
       body: Align(

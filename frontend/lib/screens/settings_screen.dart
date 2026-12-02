@@ -12,6 +12,7 @@ import '../utils/api_config.dart';
 import '../utils/date_formatter.dart';
 import '../utils/responsive.dart';
 import '../widgets/security_dialogs.dart';
+import '../widgets/theme_mode_toggle_button.dart';
 import 'auth_screen.dart';
 import 'notifications_screen.dart';
 
@@ -283,7 +284,10 @@ class _SettingsScreenState extends State<SettingsScreen> {
         allowedRetentions.contains(retentionDays) ? retentionDays : 180;
 
     return Scaffold(
-      appBar: AppBar(title: const Text('Settings')),
+      appBar: AppBar(
+        title: const Text('Settings'),
+        actions: const <Widget>[ThemeModeToggleButton()],
+      ),
       body: Align(
         alignment: Alignment.topCenter,
         child: ConstrainedBox(

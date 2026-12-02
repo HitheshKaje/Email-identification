@@ -5,6 +5,7 @@ import '../services/api_exceptions.dart';
 import '../theme/app_colors.dart';
 import '../widgets/jobmail_logo.dart';
 import '../widgets/main_navigation_shell.dart';
+import '../widgets/theme_mode_toggle_button.dart';
 
 /// Application authentication screen for JobMail Argon2id sign-in, MFA challenge, and password reset.
 class AuthScreen extends StatefulWidget {
@@ -260,177 +261,188 @@ class _AuthScreenState extends State<AuthScreen> {
 
     return Scaffold(
       body: SafeArea(
-        child: Center(
-          child: SingleChildScrollView(
-            padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 20),
-            child: ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: 440),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: <Widget>[
-                  const Center(child: JobMailLogo(size: 64)),
-                  const SizedBox(height: 18),
-                  Text(
-                    'Welcome to JobMail',
-                    textAlign: TextAlign.center,
-                    style: Theme.of(context).textTheme.headlineMedium,
-                  ),
-                  const SizedBox(height: 6),
-                  Text(
-                    'Sign in to access your intelligent recruitment inbox.',
-                    textAlign: TextAlign.center,
-                    style: Theme.of(context).textTheme.bodyMedium,
-                  ),
-                  const SizedBox(height: 24),
-                  Container(
-                    padding: const EdgeInsets.all(20),
-                    decoration: BoxDecoration(
-                      color: surface,
-                      borderRadius: BorderRadius.circular(20),
-                      border: Border.all(color: border),
-                    ),
-                    child: Form(
-                      key: _formKey,
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.stretch,
-                        children: <Widget>[
-                          SegmentedButton<bool>(
-                            segments: const <ButtonSegment<bool>>[
-                              ButtonSegment<bool>(
-                                value: false,
-                                label: Text('Sign In'),
-                              ),
-                              ButtonSegment<bool>(
-                                value: true,
-                                label: Text('Create Account'),
-                              ),
-                            ],
-                            selected: <bool>{_isRegisterMode},
-                            onSelectionChanged: (selection) {
-                              setState(() {
-                                _isRegisterMode = selection.first;
-                              });
-                            },
-                          ),
-                          const SizedBox(height: 18),
-                          if (_isRegisterMode) ...<Widget>[
-                            TextFormField(
-                              controller: _nameController,
-                              textInputAction: TextInputAction.next,
-                              decoration: const InputDecoration(
-                                labelText: 'Full Name',
-                                prefixIcon: Icon(Icons.person_outline_rounded),
-                              ),
-                              validator: (val) {
-                                if (!_isRegisterMode) return null;
-                                if (val == null || val.trim().length < 2) {
-                                  return 'Enter your full name';
-                                }
-                                return null;
-                              },
-                            ),
-                            const SizedBox(height: 14),
-                          ],
-                          TextFormField(
-                            controller: _emailController,
-                            keyboardType: TextInputType.emailAddress,
-                            textInputAction: TextInputAction.next,
-                            decoration: const InputDecoration(
-                              labelText: 'Email Address',
-                              prefixIcon: Icon(Icons.email_outlined),
-                            ),
-                            validator: (val) {
-                              if (val == null || !val.contains('@')) {
-                                return 'Enter a valid email address';
-                              }
-                              return null;
-                            },
-                          ),
-                          const SizedBox(height: 14),
-                          TextFormField(
-                            controller: _passwordController,
-                            obscureText: _obscurePassword,
-                            textInputAction: TextInputAction.done,
-                            onFieldSubmitted: (_) => _submit(),
-                            decoration: InputDecoration(
-                              labelText: 'Password',
-                              prefixIcon: const Icon(Icons.lock_outline_rounded),
-                              suffixIcon: IconButton(
-                                onPressed: () {
+        child: Stack(
+          children: <Widget>[
+            Center(
+              child: SingleChildScrollView(
+                padding: const EdgeInsets.fromLTRB(24, 56, 24, 20),
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(maxWidth: 440),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: <Widget>[
+                      const Center(child: JobMailLogo(size: 64)),
+                      const SizedBox(height: 18),
+                      Text(
+                        'Welcome to JobMail',
+                        textAlign: TextAlign.center,
+                        style: Theme.of(context).textTheme.headlineMedium,
+                      ),
+                      const SizedBox(height: 6),
+                      Text(
+                        'Sign in to access your intelligent recruitment inbox.',
+                        textAlign: TextAlign.center,
+                        style: Theme.of(context).textTheme.bodyMedium,
+                      ),
+                      const SizedBox(height: 24),
+                      Container(
+                        padding: const EdgeInsets.all(20),
+                        decoration: BoxDecoration(
+                          color: surface,
+                          borderRadius: BorderRadius.circular(20),
+                          border: Border.all(color: border),
+                        ),
+                        child: Form(
+                          key: _formKey,
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.stretch,
+                            children: <Widget>[
+                              SegmentedButton<bool>(
+                                segments: const <ButtonSegment<bool>>[
+                                  ButtonSegment<bool>(
+                                    value: false,
+                                    label: Text('Sign In'),
+                                  ),
+                                  ButtonSegment<bool>(
+                                    value: true,
+                                    label: Text('Create Account'),
+                                  ),
+                                ],
+                                selected: <bool>{_isRegisterMode},
+                                onSelectionChanged: (selection) {
                                   setState(() {
-                                    _obscurePassword = !_obscurePassword;
+                                    _isRegisterMode = selection.first;
                                   });
                                 },
-                                icon: Icon(
-                                  _obscurePassword
-                                      ? Icons.visibility_outlined
-                                      : Icons.visibility_off_outlined,
-                                ),
                               ),
-                            ),
-                            validator: (val) {
-                              if (val == null || val.length < 8) {
-                                return 'Password must be at least 8 characters';
-                              }
-                              return null;
-                            },
-                          ),
-                          if (!_isRegisterMode)
-                            Align(
-                              alignment: Alignment.centerRight,
-                              child: TextButton(
-                                onPressed: () =>
-                                    _showForgotPasswordDialog(settings),
-                                child: const Text('Forgot password?'),
-                              ),
-                            ),
-                          if (settings.authError != null) ...<Widget>[
-                            const SizedBox(height: 10),
-                            Container(
-                              padding: const EdgeInsets.all(12),
-                              decoration: BoxDecoration(
-                                color: AppColors.error.withAlpha(22),
-                                borderRadius: BorderRadius.circular(12),
-                                border: Border.all(
-                                  color: AppColors.error.withAlpha(90),
-                                ),
-                              ),
-                              child: Text(
-                                settings.authError!,
-                                style: Theme.of(context)
-                                    .textTheme
-                                    .bodySmall
-                                    ?.copyWith(color: AppColors.error),
-                              ),
-                            ),
-                          ],
-                          const SizedBox(height: 16),
-                          FilledButton(
-                            onPressed:
-                                settings.isAuthenticating ? null : _submit,
-                            child: settings.isAuthenticating
-                                ? const SizedBox(
-                                    width: 18,
-                                    height: 18,
-                                    child: CircularProgressIndicator(
-                                      strokeWidth: 2,
-                                      color: Colors.white,
-                                    ),
-                                  )
-                                : Text(
-                                    _isRegisterMode
-                                        ? 'Create Account'
-                                        : 'Sign In',
+                              const SizedBox(height: 18),
+                              if (_isRegisterMode) ...<Widget>[
+                                TextFormField(
+                                  controller: _nameController,
+                                  textInputAction: TextInputAction.next,
+                                  decoration: const InputDecoration(
+                                    labelText: 'Full Name',
+                                    prefixIcon:
+                                        Icon(Icons.person_outline_rounded),
                                   ),
+                                  validator: (val) {
+                                    if (!_isRegisterMode) return null;
+                                    if (val == null || val.trim().length < 2) {
+                                      return 'Enter your full name';
+                                    }
+                                    return null;
+                                  },
+                                ),
+                                const SizedBox(height: 14),
+                              ],
+                              TextFormField(
+                                controller: _emailController,
+                                keyboardType: TextInputType.emailAddress,
+                                textInputAction: TextInputAction.next,
+                                decoration: const InputDecoration(
+                                  labelText: 'Email Address',
+                                  prefixIcon: Icon(Icons.email_outlined),
+                                ),
+                                validator: (val) {
+                                  if (val == null || !val.contains('@')) {
+                                    return 'Enter a valid email address';
+                                  }
+                                  return null;
+                                },
+                              ),
+                              const SizedBox(height: 14),
+                              TextFormField(
+                                controller: _passwordController,
+                                obscureText: _obscurePassword,
+                                textInputAction: TextInputAction.done,
+                                onFieldSubmitted: (_) => _submit(),
+                                decoration: InputDecoration(
+                                  labelText: 'Password',
+                                  prefixIcon:
+                                      const Icon(Icons.lock_outline_rounded),
+                                  suffixIcon: IconButton(
+                                    onPressed: () {
+                                      setState(() {
+                                        _obscurePassword = !_obscurePassword;
+                                      });
+                                    },
+                                    icon: Icon(
+                                      _obscurePassword
+                                          ? Icons.visibility_outlined
+                                          : Icons.visibility_off_outlined,
+                                    ),
+                                  ),
+                                ),
+                                validator: (val) {
+                                  if (val == null || val.length < 8) {
+                                    return 'Password must be at least 8 characters';
+                                  }
+                                  return null;
+                                },
+                              ),
+                              if (!_isRegisterMode)
+                                Align(
+                                  alignment: Alignment.centerRight,
+                                  child: TextButton(
+                                    onPressed: () =>
+                                        _showForgotPasswordDialog(settings),
+                                    child: const Text('Forgot password?'),
+                                  ),
+                                ),
+                              if (settings.authError != null) ...<Widget>[
+                                const SizedBox(height: 10),
+                                Container(
+                                  padding: const EdgeInsets.all(12),
+                                  decoration: BoxDecoration(
+                                    color: AppColors.error.withAlpha(22),
+                                    borderRadius: BorderRadius.circular(12),
+                                    border: Border.all(
+                                      color: AppColors.error.withAlpha(90),
+                                    ),
+                                  ),
+                                  child: Text(
+                                    settings.authError!,
+                                    style: Theme.of(context)
+                                        .textTheme
+                                        .bodySmall
+                                        ?.copyWith(color: AppColors.error),
+                                  ),
+                                ),
+                              ],
+                              const SizedBox(height: 16),
+                              FilledButton(
+                                onPressed:
+                                    settings.isAuthenticating ? null : _submit,
+                                child: settings.isAuthenticating
+                                    ? const SizedBox(
+                                        width: 18,
+                                        height: 18,
+                                        child: CircularProgressIndicator(
+                                          strokeWidth: 2,
+                                          color: Colors.white,
+                                        ),
+                                      )
+                                    : Text(
+                                        _isRegisterMode
+                                            ? 'Create Account'
+                                            : 'Sign In',
+                                      ),
+                              ),
+                            ],
                           ),
-                        ],
+                        ),
                       ),
-                    ),
+                    ],
                   ),
-                ],
+                ),
               ),
             ),
-          ),
+            const Positioned(
+              top: 8,
+              right: 12,
+              child: ThemeModeToggleButton(),
+            ),
+          ],
         ),
       ),
     );

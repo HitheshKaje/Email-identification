@@ -4,6 +4,7 @@ import '../providers/app_settings_provider.dart';
 import '../theme/app_colors.dart';
 import '../widgets/jobmail_logo.dart';
 import '../widgets/main_navigation_shell.dart';
+import '../widgets/theme_mode_toggle_button.dart';
 import 'auth_screen.dart';
 
 class _OnboardingBenefit {
@@ -118,9 +119,15 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: <Widget>[
                       const JobMailLogo(size: 36, showWordmark: true),
-                      TextButton(
-                        onPressed: _finishOnboarding,
-                        child: const Text('Skip'),
+                      Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: <Widget>[
+                          TextButton(
+                            onPressed: _finishOnboarding,
+                            child: const Text('Skip'),
+                          ),
+                          const ThemeModeToggleButton(),
+                        ],
                       ),
                     ],
                   ),
