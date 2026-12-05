@@ -126,6 +126,8 @@ async def list_emails_by_category(
     skip: int = Query(default=0, ge=0, le=10000),
     limit: int = Query(default=50, ge=1, le=200),
 ) -> EmailListResponse:
+    if category == EmailCategory.OTHER:
+        return EmailListResponse(items=[], total=0)
     return await EmailService(db, settings).list_emails(
         current_user.id,
         category=category,

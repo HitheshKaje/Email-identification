@@ -15,7 +15,7 @@ from app.core.exceptions import (
     RateLimitError,
 )
 from app.core.logging import mask_email
-from app.models.enums import AccountSyncStatus
+from app.models.enums import AccountSyncStatus, EmailCategory
 from app.models.schemas import (
     ClassificationPredictRequest,
     SyncHistoryItem,
@@ -24,6 +24,7 @@ from app.models.schemas import (
 from app.notifications.fcm_service import FCMDispatcher
 from app.services.classification_service import ClassificationService
 from app.services.db_utils import parse_object_id
+from app.services.email_service import email_doc_to_response
 from app.services.gmail_client import GmailClient, HistoryExpiredError
 from app.services.google_oauth_service import GoogleOAuthService
 from app.services.notification_service import NotificationService
@@ -188,6 +189,14 @@ class GmailSyncService:
                 status_code=502,
             )
 
+        if synced_accounts > 0:
+            reclassified = await self._reclassify_stale_non_job_emails(user_id)
+            if reclassified > 0:
+                logger.info(
+                    "Moved %d stale non-job email(s) to OTHER during sync.",
+                    reclassified,
+                )
+
         status_str = "partial" if failed_accounts > 0 else "ok"
         message = (
             f"Synced {synced_accounts} account(s): {new_messages} new email(s), {skipped_duplicates} duplicate(s) skipped."
@@ -244,6 +253,7 @@ class GmailSyncService:
                 existing_ids.add(str(existing_doc["gmail_message_id"]))
 
         new_count = 0
+        job_count = 0
         skipped_count = 0
 
         for msg_id in message_ids:
@@ -299,6 +309,8 @@ class GmailSyncService:
             try:
                 insert_res = await self._db.emails.insert_one(email_doc)
                 new_count += 1
+                if classification.category != EmailCategory.OTHER:
+                    job_count += 1
                 existing_ids.add(msg_id)
                 await self._notifications.notify_for_new_email(
                     user_id=user_id,
@@ -314,7 +326,9 @@ class GmailSyncService:
         update_doc: dict[str, object] = {
             "sync_status": AccountSyncStatus.SYNCED.value,
             "last_synced_at": now,
-            "status_message": f"Last sync fetched {new_count} new message(s).",
+            "status_message": (
+                f"Last sync found {job_count} job email(s) out of {new_count} new message(s)."
+            ),
         }
         if latest_history_id:
             update_doc["history_id"] = latest_history_id
@@ -352,6 +366,76 @@ class GmailSyncService:
                 {"user_id": user_id, "email_id": {"$in": expired}}
             )
 
+    async def _reclassify_stale_non_job_emails(self, user_id: str) -> int:
+        """Re-evaluate stored non-OTHER emails and demote non-job noise without touching manual overrides."""
+        corrected_ids: set[str] = set()
+        fb_cursor = self._db.classification_feedback.find(
+            {"user_id": user_id},
+            projection={"email_id": 1},
+        )
+        async for fb_doc in fb_cursor:
+            eid = fb_doc.get("email_id")
+            if eid is not None:
+                corrected_ids.add(str(eid))
+
+        cursor = self._db.emails.find(
+            {
+                "user_id": user_id,
+                "category": {"$ne": EmailCategory.OTHER.value},
+            },
+            projection={
+                "_id": 1,
+                "account_id": 1,
+                "gmail_message_id": 1,
+                "encrypted_sender": 1,
+                "encrypted_subject": 1,
+                "encrypted_body_preview": 1,
+                "sender": 1,
+                "subject": 1,
+                "body_preview": 1,
+                "category": 1,
+                "confidence": 1,
+            },
+        )
+        demoted_ids: list[str] = []
+        async for doc in cursor:
+            email_id = str(doc["_id"])
+            if email_id in corrected_ids:
+                continue
+            decrypted = email_doc_to_response(doc, encryptor=self._encryptor)
+            if (
+                decrypted.subject == "(No Subject)"
+                and not decrypted.body_preview.strip()
+            ):
+                continue
+            prediction = await self._classifier.predict(
+                ClassificationPredictRequest(
+                    subject=decrypted.subject,
+                    body=decrypted.body_preview,
+                    sender=decrypted.sender,
+                )
+            )
+            if prediction.category == EmailCategory.OTHER:
+                await self._db.emails.update_one(
+                    {"_id": doc["_id"], "user_id": user_id},
+                    {
+                        "$set": {
+                            "category": EmailCategory.OTHER.value,
+                            "confidence": prediction.confidence,
+                            "encrypted_company_name": None,
+                            "encrypted_job_role": None,
+                        },
+                        "$unset": {"company_name": "", "job_role": ""},
+                    },
+                )
+                demoted_ids.append(email_id)
+
+        if demoted_ids:
+            await self._db.notifications.delete_many(
+                {"user_id": user_id, "email_id": {"$in": demoted_ids}}
+            )
+        return len(demoted_ids)
+
     async def _collect_candidate_ids(
         self, access_token: str, account: dict
     ) -> tuple[list[str], str | None]:
@@ -373,10 +457,10 @@ class GmailSyncService:
                     mask_email(account.get("email_address")),
                 )
 
-        query: str | None = None
+        query = "-in:spam -in:trash"
         if isinstance(last_synced, datetime):
             after_epoch = max(0, int(_as_utc(last_synced).timestamp()) - 300)
-            query = f"after:{after_epoch}"
+            query = f"after:{after_epoch} -in:spam -in:trash"
 
         return await self._collect_via_messages_list(
             access_token,

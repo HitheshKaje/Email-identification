@@ -372,3 +372,180 @@ async def test_multi_account_sync_history_fallback_and_revoked_isolation(
     assert healthy_doc["sync_status"] == AccountSyncStatus.SYNCED.value
     assert healthy_doc["history_id"] == "900"
     assert revoked_doc["sync_status"] == AccountSyncStatus.REVOKED.value
+
+
+@pytest.mark.asyncio
+async def test_sync_filters_spam_trash_excludes_other_and_demotes_stale_non_job_emails(
+    client, fastapi_app
+):
+    ac, db = client
+    app, _ = fastapi_app
+    cfg = _test_oauth_settings()
+    encryptor = TokenEncryptor(cfg.token_encryption_key)
+    captured_queries: list[str] = []
+
+    def gmail_handler(request: httpx.Request) -> httpx.Response:
+        path = request.url.path
+        if path == "/gmail/v1/users/me/messages":
+            captured_queries.append(request.url.params.get("q", ""))
+            return httpx.Response(
+                200,
+                json={"messages": [{"id": "job-msg-1"}, {"id": "noise-msg-1"}]},
+            )
+        if path == "/gmail/v1/users/me/messages/job-msg-1":
+            return httpx.Response(
+                200,
+                json={
+                    "id": "job-msg-1",
+                    "threadId": "t-job-1",
+                    "historyId": "501",
+                    "snippet": "Technical interview round scheduled",
+                    "payload": {
+                        "headers": [
+                            {"name": "From", "value": "Stripe Recruiting <careers@stripe.com>"},
+                            {"name": "Subject", "value": "Interview Invitation - Backend Engineer at Stripe"},
+                        ],
+                        "internalDate": "1795690100000",
+                    },
+                },
+            )
+        if path == "/gmail/v1/users/me/messages/noise-msg-1":
+            return httpx.Response(
+                200,
+                json={
+                    "id": "noise-msg-1",
+                    "threadId": "t-noise-1",
+                    "historyId": "502",
+                    "snippet": "Check your eligible pre-approved credit card offer",
+                    "payload": {
+                        "headers": [
+                            {"name": "From", "value": "HDFC Bank <alerts@hdfcbank.net>"},
+                            {"name": "Subject", "value": "Your HDFC Bank Credit Card limit upgrade"},
+                        ],
+                        "internalDate": "1795690200000",
+                    },
+                },
+            )
+        return httpx.Response(404)
+
+    gmail_client = GmailClient(
+        transport=httpx.MockTransport(gmail_handler),
+        sleep_fn=_noop_sleep,
+    )
+    app.dependency_overrides[get_settings] = lambda: cfg
+    app.dependency_overrides[get_gmail_client] = lambda: gmail_client
+
+    jwt_token, user_id = await _register(ac, email="jobonly@example.com")
+    now = datetime.now(timezone.utc)
+
+    acc = await db.connected_accounts.insert_one(
+        {
+            "user_id": user_id,
+            "email_address": "jobonly@gmail.com",
+            "provider": "google",
+            "encrypted_access_token": encryptor.encrypt("valid-access"),
+            "access_token_expires_at": now + timedelta(minutes=30),
+            "encrypted_refresh_token": encryptor.encrypt("valid-refresh"),
+            "connected_at": now - timedelta(days=1),
+            "sync_status": AccountSyncStatus.SYNCED.value,
+        }
+    )
+
+    stale_res = await db.emails.insert_one(
+        {
+            "user_id": user_id,
+            "account_id": str(acc.inserted_id),
+            "gmail_message_id": "stale-noise-1",
+            "thread_id": "t-stale",
+            "encrypted_sender": encryptor.encrypt_optional("Google Calendar <calendar@google.com>"),
+            "encrypted_subject": encryptor.encrypt_optional("Calendar Invite: Weekly Catchup with Friends"),
+            "encrypted_body_preview": encryptor.encrypt_optional("Join Friday hangout on Google Meet."),
+            "received_at": now - timedelta(hours=3),
+            "category": EmailCategory.INTERVIEW.value,
+            "confidence": 0.72,
+            "is_read": False,
+        }
+    )
+    stale_id = str(stale_res.inserted_id)
+
+    manual_res = await db.emails.insert_one(
+        {
+            "user_id": user_id,
+            "account_id": str(acc.inserted_id),
+            "gmail_message_id": "manual-override-1",
+            "thread_id": "t-manual",
+            "encrypted_sender": encryptor.encrypt_optional("Zoho <billing@zoho.com>"),
+            "encrypted_subject": encryptor.encrypt_optional("Your Zoho Books invoice is due"),
+            "encrypted_body_preview": encryptor.encrypt_optional("Please review and pay invoice #102."),
+            "received_at": now - timedelta(hours=2),
+            "category": EmailCategory.APPLICATION_UPDATE.value,
+            "confidence": 1.0,
+            "is_read": False,
+        }
+    )
+    manual_id = str(manual_res.inserted_id)
+    await db.classification_feedback.insert_one(
+        {
+            "user_id": user_id,
+            "email_id": manual_id,
+            "corrected_category": EmailCategory.APPLICATION_UPDATE.value,
+            "created_at": now - timedelta(hours=1),
+        }
+    )
+    await db.notifications.insert_one(
+        {
+            "user_id": user_id,
+            "email_id": stale_id,
+            "title": "Stale notification",
+            "body": "Should be cleared when demoted",
+            "is_read": False,
+            "created_at": now - timedelta(hours=2),
+        }
+    )
+
+    sync_resp = await ac.post(
+        "/emails/sync",
+        headers={"Authorization": f"Bearer {jwt_token}"},
+        json={},
+    )
+    assert sync_resp.status_code == 200
+    assert captured_queries
+    assert "-in:spam" in captured_queries[0]
+    assert "-in:trash" in captured_queries[0]
+
+    emails_resp = await ac.get(
+        "/emails",
+        headers={"Authorization": f"Bearer {jwt_token}"},
+    )
+    assert emails_resp.status_code == 200
+    listed_ids = {item["gmail_message_id"] for item in emails_resp.json()["items"]}
+    assert "job-msg-1" in listed_ids
+    assert "manual-override-1" in listed_ids
+    assert "noise-msg-1" not in listed_ids
+    assert "stale-noise-1" not in listed_ids
+
+    recent_resp = await ac.get(
+        "/dashboard/recent-emails",
+        headers={"Authorization": f"Bearer {jwt_token}"},
+    )
+    assert recent_resp.status_code == 200
+    recent_ids = {item["gmail_message_id"] for item in recent_resp.json()["items"]}
+    assert "job-msg-1" in recent_ids
+    assert "manual-override-1" in recent_ids
+    assert "noise-msg-1" not in recent_ids
+    assert "stale-noise-1" not in recent_ids
+
+    other_cat_resp = await ac.get(
+        "/emails/category/OTHER",
+        headers={"Authorization": f"Bearer {jwt_token}"},
+    )
+    assert other_cat_resp.status_code == 200
+    assert other_cat_resp.json() == {"items": [], "total": 0}
+
+    stale_doc = await db.emails.find_one({"_id": stale_res.inserted_id})
+    assert stale_doc["category"] == EmailCategory.OTHER.value
+    assert await db.notifications.find_one({"email_id": stale_id}) is None
+
+    manual_doc = await db.emails.find_one({"_id": manual_res.inserted_id})
+    assert manual_doc["category"] == EmailCategory.APPLICATION_UPDATE.value
+

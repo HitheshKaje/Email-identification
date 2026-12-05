@@ -12,52 +12,94 @@ _NOISE_PHRASES: tuple[str, ...] = (
     "utility bill",
     "ready for payment",
     "amount due",
-    "credit card statement",
+    "credit card",
+    "debit card",
     "e-statement",
     "bank statement",
+    "payment successful",
+    "payment received",
+    "paid via upi",
+    "transaction id",
+    "tax invoice",
+    "billing statement",
     "has shipped",
     "out for delivery",
     "track your shipment",
     "parcel status",
+    "order confirmed",
+    "order status",
     "food order",
     "flight booking",
     "boarding pass",
     "netbanking transaction",
     "verification code",
+    "one-time password",
     "password reset",
     "security alert",
     "new sign-in",
+    "verify your email",
+    "confirm your email",
     "fitness streak",
     "step goals",
     "promo code",
     "discount offer",
     "holiday offer",
-    "offer ends tonight",
+    "offer ends",
     "annual plan",
     "buy today",
     "ebook",
     "energy assessment report",
+    "deployment succeeded",
+    "deployment failed",
+    "preview deployment",
+    "build succeeded",
+    "build failed",
+    "third-party oauth",
+    "pull request",
+    "free tier",
+    "weekly digest",
+    "daily rundown",
+    "appeared in",
+    "searches this week",
+    "linkedin premium",
+    "online course",
+    "download your certificate",
+    "live webinar",
+    "insurance claim",
+    "education loan",
+    "personal loan",
+    "mutual fund",
+    "merit scholarship",
+    "scholarship application",
+    "semester exam",
+    "examination application",
+    "weekly update",
+    "recharge",
+    "cashback",
+    "unsubscribe",
 )
 
 _CATEGORY_PHRASES: dict[EmailCategory, tuple[tuple[str, float], ...]] = {
     EmailCategory.INTERVIEW: (
         ("shortlisted for", 2.2),
         ("interview invitation", 2.6),
+        ("interview invite", 2.5),
         ("invited for an interview", 2.4),
-        ("invite you to a", 1.5),
+        ("invited for an in-person interview", 2.5),
+        ("invite you to an interview", 2.4),
         ("technical interview", 2.4),
         ("hr interview", 2.3),
-        ("phone screen", 2.1),
+        ("phone screen", 2.2),
         ("system design interview", 2.4),
         ("managerial round", 2.1),
         ("panel interview", 2.3),
         ("interview schedule", 2.2),
         ("interview slot", 2.2),
-        ("calendar invite", 1.7),
         ("interview at", 2.1),
         ("scheduled interview", 2.2),
         ("video interview", 2.1),
         ("rescheduled interview", 2.2),
+        ("interview rounds", 2.2),
     ),
     EmailCategory.OFFER_LETTER: (
         ("offer letter", 2.8),
@@ -86,12 +128,13 @@ _CATEGORY_PHRASES: dict[EmailCategory, tuple[tuple[str, float], ...]] = {
         ("hirevue", 2.4),
         ("shl", 2.0),
         ("assessment link", 2.5),
-        ("test link", 2.2),
-        ("take-home", 2.2),
         ("coding challenge", 2.3),
         ("aptitude and coding", 2.5),
-        ("online test", 2.2),
-        ("coding round", 2.1),
+        ("online technical test", 2.4),
+        ("coding round", 2.2),
+        ("technical screening test", 2.4),
+        ("take-home python", 2.2),
+        ("take-home assignment", 2.2),
     ),
     EmailCategory.RECRUITMENT_DRIVE: (
         ("recruitment drive", 2.7),
@@ -122,6 +165,7 @@ _CATEGORY_PHRASES: dict[EmailCategory, tuple[tuple[str, float], ...]] = {
         ("developer intern", 2.4),
         ("monthly stipend", 1.9),
         ("summer intern", 2.3),
+        ("flutter mobile intern", 2.4),
     ),
     EmailCategory.REJECTION: (
         ("regret to inform", 2.8),
@@ -141,24 +185,26 @@ _CATEGORY_PHRASES: dict[EmailCategory, tuple[tuple[str, float], ...]] = {
         ("will not be proceeding", 2.7),
     ),
     EmailCategory.APPLICATION_UPDATE: (
-        ("application received", 2.6),
-        ("received your application", 2.6),
-        ("thank you for applying", 2.3),
-        ("submitting your application", 2.3),
-        ("application status", 2.2),
-        ("under review", 2.3),
-        ("under evaluation", 2.3),
+        ("application received", 2.4),
+        ("received your application", 2.4),
+        ("thank you for applying", 2.2),
+        ("submitting your application", 2.2),
+        ("application status", 2.0),
+        ("under review", 1.9),
+        ("under evaluation", 1.9),
         ("moved to hiring manager", 2.5),
-        ("application progress", 2.3),
-        ("application submitted", 2.5),
+        ("application progress", 2.2),
+        ("application submitted", 2.2),
         ("background verification", 2.2),
         ("candidate profile", 1.8),
-        ("application reference", 2.2),
+        ("application reference", 2.1),
+        ("hiring team reviews", 2.3),
+        ("hiring committee", 2.3),
     ),
     EmailCategory.JOB: (
-        ("we are hiring", 2.2),
+        ("we are hiring", 2.3),
         ("is hiring", 2.1),
-        ("actively hiring", 2.3),
+        ("actively hiring", 2.4),
         ("job opportunity", 2.4),
         ("job opening", 2.4),
         ("engineer opening", 2.2),
@@ -169,17 +215,24 @@ _CATEGORY_PHRASES: dict[EmailCategory, tuple[tuple[str, float], ...]] = {
         ("full-time opening", 2.4),
         ("full-time position", 2.3),
         ("full-time role", 2.2),
-        ("reaching out regarding", 1.9),
-        ("submit your application", 1.7),
-        ("apply for", 1.5),
-        ("job description", 2.0),
-        ("matching your resume", 2.3),
+        ("submit your application", 1.9),
+        ("apply for this role", 2.2),
+        ("apply for the position", 2.3),
+        ("apply for our", 1.9),
+        ("job description", 2.1),
+        ("matching your resume", 2.4),
         ("invite you to apply", 2.3),
+        ("send your updated cv", 2.3),
     ),
 }
 
 _RECRUITING_SENDER_RE = re.compile(
-    r"(careers|recruiting|recruitment|talent|jobs|hiring|placement|tpo|internships|offers|greenhouse\.io|lever\.co|myworkday\.com|hackerrank|codility|codesignal)",
+    r"(careers|recruiting|recruitment|talent|jobs|hiring|placement|tpo|internships|offers|peopleops|onboarding|greenhouse\.io|lever\.co|ashbyhq\.com|myworkday(?:jobs)?\.com|icims\.com|smartrecruiters\.com|bamboohr\.com|naukri\.com|indeed\.com|internshala\.com|unstop\.com|wellfound\.com|instahyre\.com|hackerrank|codility|codesignal|mettl|hirevue|(?:^|[<\s.])(?:hr|jobs)@)",
+    re.IGNORECASE,
+)
+
+_RECRUITMENT_CONTEXT_RE = re.compile(
+    r"\b(job|jobs|career|careers|recruit(?:ing|er|ment)?|hiring|candidate|candidacy|resume|cv|interview(?:s|ing)?|intern(?:ship|ships)?|placement|offer\s+(?:letter|of\s+employment)|pre-placement|ppo|compensation|salary|ctc|stipend|onboarding|role|position|opening|fresher|shortlisted|walk-in|software\s+(?:engineer|developer)|backend\s+(?:engineer|developer)|frontend\s+(?:engineer|developer)|full[\s-]?stack|data\s+(?:analyst|scientist|engineer)|devops|product\s+manager|qa\s+automation|workday|greenhouse|lever|hackerrank|codility|codesignal|mettl|hirevue|tpo|naukri|internshala|unstop)\b",
     re.IGNORECASE,
 )
 
@@ -191,24 +244,34 @@ class BaselineResult:
     best_job_score: float
     noise_hits: int
     has_recruiting_sender: bool
+    has_recruitment_context: bool = False
 
     @property
     def is_non_job_noise(self) -> bool:
-        return self.noise_hits > 0 and self.best_job_score < 2.2
+        if self.noise_hits > 0 and (
+            not self.has_recruitment_context or self.best_job_score < 2.6
+        ):
+            return True
+        return False
 
 
 class KeywordContextBaseline:
-    """Evaluates contextual multi-word phrases rather than isolated words."""
+    """Evaluates contextual multi-word phrases and enforces genuine recruitment context."""
 
     def evaluate(
         self, subject: str, body: str, sender: str = ""
     ) -> BaselineResult:
         subject_lower = (subject or "").lower()
         body_lower = (body or "").lower()
+        sender_lower = (sender or "").lower()
         combined = f"{subject_lower}\n{body_lower}"
+        full_context = f"{combined}\n{sender_lower}"
 
         noise_hits = sum(1 for phrase in _NOISE_PHRASES if phrase in combined)
         has_recruiting_sender = bool(_RECRUITING_SENDER_RE.search(sender or ""))
+        has_recruitment_context = has_recruiting_sender or bool(
+            _RECRUITMENT_CONTEXT_RE.search(full_context)
+        )
 
         scores: dict[EmailCategory, float] = {
             cat: 0.0 for cat in EmailCategory.job_categories()
@@ -228,7 +291,11 @@ class KeywordContextBaseline:
         best_cat = max(scores, key=lambda c: scores[c])
         best_score = scores[best_cat]
 
-        if best_score < 1.6 or (noise_hits > 0 and best_score < 2.2):
+        if (
+            not has_recruitment_context
+            or best_score < 1.8
+            or (noise_hits > 0 and best_score < 2.6)
+        ):
             predicted = EmailCategory.OTHER
         else:
             predicted = best_cat
@@ -239,4 +306,5 @@ class KeywordContextBaseline:
             best_job_score=best_score,
             noise_hits=noise_hits,
             has_recruiting_sender=has_recruiting_sender,
+            has_recruitment_context=has_recruitment_context,
         )

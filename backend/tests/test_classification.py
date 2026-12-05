@@ -186,3 +186,74 @@ async def test_classification_predict_endpoint_and_feedback_retraining(
         user_id=user_id, save_to_disk=False
     )
     assert total > 100
+
+
+@pytest.mark.parametrize(
+    ("subject", "body", "sender"),
+    [
+        (
+            "Your HDFC Bank Credit Card limit upgrade",
+            "Check your eligible pre-approved credit card limit increase today.",
+            "HDFC Bank <alerts@hdfcbank.net>",
+        ),
+        (
+            "Calendar Invite: Weekly Catchup with Friends",
+            "You have been invited to a Google Meet hangout this Friday at 7 PM.",
+            "Google Calendar <calendar-notification@google.com>",
+        ),
+        (
+            "Your insurance claim is under review",
+            "Policy #89123 health insurance claim status has been updated by the surveyor.",
+            "PolicyBazaar <claims@policybazaar.com>",
+        ),
+        (
+            "Scholarship Application Status Update",
+            "Your merit scholarship application status has been reviewed by the university committee.",
+            "Scholarship Portal <noreply@nsp.gov.in>",
+        ),
+        (
+            "Apply for student education loan",
+            "Low interest rates and fast approval for MS and MBA students.",
+            "SBI Education <loans@sbi.co.in>",
+        ),
+        (
+            "[Vercel] Deployment failed for email-identification",
+            "Build failed in production deployment for branch main.",
+            "Vercel <notifications@vercel.com>",
+        ),
+        (
+            "[GitHub] Dependabot alert on fastapi",
+            "A security vulnerability was found in one of your repository dependencies.",
+            "GitHub <noreply@github.com>",
+        ),
+        (
+            "Your Swiggy order #4821 has been delivered",
+            "Rate your delivery experience and view your itemized receipt.",
+            "Swiggy <noreply@swiggy.in>",
+        ),
+        (
+            "Your Coursera certificate for Machine Learning is ready",
+            "Download your verified course completion certificate today.",
+            "Coursera <no-reply@coursera.org>",
+        ),
+        (
+            "5 new people viewed your LinkedIn profile",
+            "See who searched for your profile this week on LinkedIn.",
+            "LinkedIn <messages-noreply@linkedin.com>",
+        ),
+        (
+            "Razorpay payment receipt for INR 499",
+            "UPI payment transaction successful. Reference ID TXN88291.",
+            "Razorpay <no-reply@razorpay.com>",
+        ),
+    ],
+)
+def test_non_job_emails_classified_as_other(subject: str, body: str, sender: str):
+    baseline = KeywordContextBaseline()
+    base_res = baseline.evaluate(subject, body, sender)
+    assert base_res.category == EmailCategory.OTHER
+
+    clf = JobMailClassifier()
+    pred = clf.classify(subject, body, sender)
+    assert pred.category == EmailCategory.OTHER
+

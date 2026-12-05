@@ -133,8 +133,8 @@ class JobMailClassifier:
             for cls_name, prob in zip(pipeline.classes_, probs)
         }
 
-        # Guardrail: strong non-job context with no recruitment context stays OTHER.
-        if baseline.is_non_job_noise:
+        # Guardrail 1: non-job noise OR total lack of recruitment/career context stays OTHER.
+        if baseline.is_non_job_noise or not baseline.has_recruitment_context:
             other_conf = max(nlp_probs.get(EmailCategory.OTHER, 0.0), 0.85)
             return ClassificationOutput(
                 category=EmailCategory.OTHER,
@@ -151,19 +151,24 @@ class JobMailClassifier:
 
         best_job_cat = max(blended, key=lambda c: blended[c])
         best_job_score = blended[best_job_cat]
+        best_job_nlp_prob = nlp_probs.get(best_job_cat, 0.0)
         other_nlp_prob = nlp_probs.get(EmailCategory.OTHER, 0.0)
 
+        # Guardrail 2: When baseline rules did not confirm a specific job category,
+        # require decisive NLP confidence AND low OTHER probability to avoid non-job leaks.
         if baseline.category == EmailCategory.OTHER and (
-            other_nlp_prob >= 0.45 or best_job_score < 0.34
+            other_nlp_prob >= 0.25
+            or best_job_nlp_prob < 0.60
+            or best_job_score < 0.45
         ):
             return ClassificationOutput(
                 category=EmailCategory.OTHER,
-                confidence=round(min(max(other_nlp_prob, 0.65), 0.99), 4),
+                confidence=round(min(max(other_nlp_prob, 0.68), 0.99), 4),
                 company_name=None,
                 job_role=None,
             )
 
-        confidence = min(max(best_job_score + 0.22, nlp_probs.get(best_job_cat, 0.5)), 0.99)
+        confidence = min(max(best_job_score + 0.22, best_job_nlp_prob, 0.5), 0.99)
         company, role = extract_company_and_role(subject, body, sender)
         return ClassificationOutput(
             category=best_job_cat,
